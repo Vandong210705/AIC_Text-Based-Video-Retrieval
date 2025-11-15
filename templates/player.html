@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <!-- =========================================
+       META & TIÊU ĐỀ
+       - Giữ nguyên tiêu đề động theo vcode & frame
+       ========================================= -->
+  <meta charset="utf-8">
+  <title>Player – {{ vcode }}{% if frame is not none %} #{{ frame }}{% endif %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- =========================================
+       CSS/UI
+       - Dùng Tailwind qua CDN để styling "UI tech"
+       - Giữ link style.css nếu bạn có CSS cũ
+       ========================================= -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <!-- =========================================
+       STYLE NHẸ cho ngăn kéo Submit
+       - Không ảnh hưởng logic cũ
+       ========================================= -->
+  <style>
+    /* Ngăn kéo trượt từ phải: ẩn mặc định, hiện khi có .open */
+    #submitDrawer {
+      transition: transform 0.25s ease;
+      transform: translateX(100%);
+    }
+    #submitDrawer.open {
+      transform: translateX(0);
+    }
+  </style>
+</head>
+
+<body class="bg-slate-900 text-white font-sans">
+  <div class="max-w-6xl mx-auto p-4">
+    <!-- =========================================
+         NAV NHẸ: quay về trang chủ + nút mở Submit Drawer
+         ========================================= -->
+    <div class="flex items-center justify-between">
+      <a href="/" class="inline-flex items-center text-slate-300 hover:text-white text-sm">
+        &larr; Trang chủ
+      </a>
+
+      <!-- NÚT MỞ SUBMIT DRAWER -->
+      <button id="btnToggleSubmit"
+              class="inline-flex items-center gap-2 text-xs px-3 py-2 rounded-lg border border-slate-700/50 bg-slate-800/60 hover:bg-slate-700/60">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        Submit Panel
+      </button>
+    </div>
+
+    <!-- =========================================
+         TIÊU ĐỀ
+         ========================================= -->
+    <h1 class="text-2xl font-semibold mt-4">
+      Trình phát video <span class="text-slate-400">{{ vcode }}</span>
+      {% if frame is not none %}
+      <span class="ml-2 text-slate-500 text-lg">#{{ frame }}</span>
+      {% endif %}
+    </h1>
+
+    <!-- =========================================
+         KHUNG CHÍNH THEO PHONG CÁCH "UI TECH"
+         - Chỉ thêm lớp UI: mt-6 border ... rounded-xl ...
+         - Không thay đổi logic/ID bên trong
+         ========================================= -->
+    <div class="mt-6 border border-slate-700/50 rounded-xl bg-slate-800/60 p-4 shadow-lg relative">
+
+      <!-- LƯỚI: Video trái - Thông tin phải (responsive) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- =========================
+             CỘT VIDEO (2/3)
+             ========================= -->
+        <div class="md:col-span-2">
+          <!-- Hộp tỉ lệ 16:9 -->
+          <div class="relative w-full h-0 pb-[56.25%] bg-black rounded-lg overflow-hidden shadow-lg">
+            <!-- GIỮ ID để JS tham chiếu -->
+            <video id="videoPlayer"
+                   class="absolute top-0 left-0 w-full h-full object-cover"
+                   controls
+                   preload="metadata"
+                   playsinline>
+              <source id="videoSource" src="{{ video_src }}" type="video/mp4">
+              Trình duyệt của bạn không hỗ trợ video.
+            </video>
+          </div>
+
+          <!-- HÀNG NÚT HÀNH ĐỘNG LIÊN QUAN VIDEO -->
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <!-- All frames: để nguyên link tĩnh; JS dưới sẽ thay link theo frame pause (best-effort) -->
+            <a id="btnAllFrames"
+               href="/allframes?vcode={{ vcode }}"
+               class="px-3 py-2 rounded-md border border-slate-700/60 bg-slate-700/40 hover:bg-slate-600/40 text-sm">
+              All frames
+            </a>
+
+            <!-- Similar từ khung pause (nút phụ mới, không thay logic cũ) -->
+            <button id="btnSimilarFromPaused"
+                    class="px-3 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
+              Similar from paused frame
+            </button>
+
+            <!-- Add từ Player: GIỮ ID như file cũ để visual.js có thể hook -->
+            <button id="btnAddFromPlayer"
+                    class="px-3 py-2 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-sm">
+              Add từ Player
+            </button>
+          </div>
+        </div>
+
+        <!-- =========================
+             CỘT THÔNG TIN (1/3)
+             - KHÔNG đổi các ID thông tin chính để glue sử dụng
+             ========================= -->
+        <div class="space-y-3">
+          <!-- Thẻ hiển thị VCODE/FRAME/PTS_TIME -->
+          <div class="rounded-lg border border-slate-700/50 bg-slate-800/80 p-3">
+            <div class="text-sm">
+              <span class="text-slate-400">Video Code:</span>
+              <span id="vcode" class="font-mono text-slate-100">{{ vcode }}</span>
+            </div>
+            <div class="text-sm mt-1">
+              <span class="text-slate-400">Frame (từ URL nếu có):</span>
+              <span id="frame" class="font-mono text-slate-100">{{ frame }}</span>
+            </div>
+            <div class="text-sm mt-1">
+              <span class="text-slate-400">PTS Time (map):</span>
+              <span id="pts_time" class="font-mono text-slate-100">{{ pts_time }}</span>
+            </div>
+          </div>
+
+          <!-- Hiển thị FPS & ước lượng frame_idx ≈ t * fps -->
+          <div class="rounded-lg border border-slate-700/50 bg-slate-800/80 p-3">
+            <div class="text-sm">
+              <span class="text-slate-400">FPS (map[0]):</span>
+              <span id="fps_val" class="font-mono">—</span>
+            </div>
+            <div class="text-sm mt-1">
+              <span class="text-slate-400">Current Time (s):</span>
+              <span id="cur_time" class="font-mono">0.000</span>
+            </div>
+            <div class="text-sm mt-1">
+              <span class="text-slate-400">frame_idx ≈ round(t * fps):</span>
+              <span id="frame_idx_est" class="font-mono">—</span>
+            </div>
+            <div class="text-xs text-slate-400 mt-2">
+              * Pause video để cập nhật ước lượng frame_idx; có thể gọi /lookup_frame để lấy <span class="underline">n, frame_idx</span> gần nhất từ map.
+            </div>
+          </div>
+
+          <!-- Kết quả tra cứu gần nhất từ /lookup_frame -->
+          <div class="rounded-lg border border-slate-700/50 bg-slate-800/80 p-3">
+            <div class="text-sm">
+              <span class="text-slate-400">Nearest n (map):</span>
+              <span id="nearest_n" class="font-mono">—</span>
+            </div>
+            <div class="text-sm mt-1">
+              <span class="text-slate-400">Nearest frame_idx (map):</span>
+              <span id="nearest_frame_idx" class="font-mono">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================================
+           NGĂN KÉO SUBMIT BÊN PHẢI
+           - DÙNG LẠI ĐÚNG ID/CẤU TRÚC MÀ visual.js CẦN
+           - KIS/QA/Trake tabs & buttons chuẩn cũ
+           ========================================= -->
+      <div id="submitDrawer"
+           class="fixed top-0 right-0 w-full sm:w-[420px] h-full bg-slate-900 border-l border-slate-700/60 shadow-2xl p-4 z-50">
+        <!-- Header Drawer -->
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">Submit Panel</h2>
+          <button id="btnCloseSubmit"
+                  class="px-3 py-1.5 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 text-sm">
+            Đóng
+          </button>
+        </div>
+
+        <!-- Tabs CHUẨN CŨ: visual.js sẽ bắt 3 link này để set mode -->
+        <div class="mt-4 flex items-center gap-2">
+          <a href="/kis"
+             class="text-xs px-2 py-1 rounded border border-transparent hover:border-slate-600">
+            KIS
+          </a>
+          <a href="/qa"
+             class="text-xs px-2 py-1 rounded border border-transparent hover:border-slate-600">
+            Q&A
+          </a>
+          <a href="/trake"
+             class="text-xs px-2 py-1 rounded border border-transparent hover:border-slate-600">
+            Trake
+          </a>
+        </div>
+
+        <!-- Hàng nút Submit + Set Filename + Hint -->
+        <div class="mt-3 mb-4 flex flex-wrap items-center gap-3">
+          <!-- Submit CSV: visual.js sẽ gán handler theo mode -->
+          <button id="btnSubmitCSV"
+                  class="px-3 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white">
+            Submit
+          </button>
+          <button id="btnPreviewAPI"
+                  class="px-3 py-2 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium">
+            Preview
+          </button>
+          <!-- Đặt tên file -->
+          <button id="btnSetFilename"
+                  class="px-3 py-2 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm">
+            Đặt tên file
+          </button>
+
+          <!-- Hint tên file + mode hiện tại -->
+          <span id="csvFilenameHint" class="text-xs text-slate-400">(KIS mode)</span>
+        </div>
+
+        <!-- Bộ đếm Added: visual.js sẽ đồng bộ -->
+        <div class="mt-2 text-sm text-slate-400">
+          Added: <span id="addedCountPlayer">0</span> / 100
+        </div>
+
+        <!-- Trạng thái pause: GIỮ ID CHUẨN CŨ để logic cũ đọc -->
+        <div class="mt-4 rounded-lg border border-slate-700/50 bg-slate-800/80 p-3 text-sm">
+          <div class="text-slate-300">
+            Paused at: n=<span id="pausedN">—</span>,
+            frame_idx=<span id="pausedFI">—</span>
+          </div>
+
+          <!-- Nút Similar CHUẨN CŨ: bật khi có imgid -->
+          <a id="btnSimilarPaused"
+             class="mt-2 inline-block px-3 py-2 rounded bg-blue-600 text-white text-xs hover:bg-blue-700 opacity-50 pointer-events-none"
+             href="#"
+             title="Find similar from paused frame">
+            Similar
+          </a>
+
+          <!-- Ghi chú nhỏ -->
+          <div class="mt-2 text-[12px] text-slate-400">
+            • Pause video để lấy n/frame_idx. Similar sẽ bật khi tìm được imgid theo (vcode, n).<br>
+            • Submit CSV dùng đúng route cũ: /export/kis, /export/qa, /export/trake.
+          </div>
+        </div>
+      </div>
+      <!-- /submitDrawer -->
+    </div>
+  </div>
+
+  <!-- =========================================================
+       NẠP visual.js
+       ========================================================= -->
+  <!-- [SỬA] Dùng đúng đường dẫn phổ biến: static/js/visual.js -->
+  <script src="{{ url_for('static', filename='js/visual.js') }}" defer></script>
+
+  <!-- [THÊM] Fallback loader: nếu chưa có các hàm chính trong visual.js thì tự nạp /static/js/visual.js -->
+  <script>
+  (function () {
+    // Kiểm tra có các hàm đặc trưng chưa
+    function hasVisual() {
+      try {
+        return (
+          typeof window.kis_addLine === 'function' ||
+          typeof window.qa_addLine  === 'function' ||
+          typeof window.tk_init     === 'function'
+        );
+      } catch (_) { return false; }
+    }
+    // Nếu chưa có => chèn thẻ script fallback
+    function injectFallback() {
+      var s = document.createElement('script');
+      s.src = '/static/js/visual.js';
+      s.defer = true;
+      s.onload = function(){ console.log('[fallback] loaded /static/js/visual.js'); };
+      s.onerror = function(){ console.warn('[fallback] cannot load /static/js/visual.js'); };
+      document.head.appendChild(s);
+    }
+
+    // Sau một vòng event loop, kiểm tra & fallback
+    window.addEventListener('DOMContentLoaded', function(){
+      setTimeout(function(){
+        if (!hasVisual()) injectFallback();
+      }, 100);
+    });
+  })();
+  </script>
+
+  <!-- =========================================================
+       BỔ SUNG GIAO DIỆN/UI (KHÔNG THAY ĐỔI LOGIC NỘP CŨ)
+       - Lấy fps để hiển thị
+       - Tính frame_idx ≈ t*fps khi pause
+       - /lookup_frame để có n & frame_idx gần nhất
+       - Similar-from-paused (nút phụ)
+       - Toggle mở/đóng submit drawer
+       - All frames: đi tới frame đang pause (best-effort)
+       ========================================================= -->
+  <script>
+    // =========================
+    // THAM CHIẾU PHẦN TỬ
+    // =========================
+    const videoEl      = document.getElementById('videoPlayer');   // video player
+    const vcodeEl      = document.getElementById('vcode');         // span hiển thị vcode
+    const fpsEl        = document.getElementById('fps_val');       // fps lấy từ map
+    const curTimeEl    = document.getElementById('cur_time');      // currentTime
+    const fiEstEl      = document.getElementById('frame_idx_est'); // round(t * fps)
+    const nearNEl      = document.getElementById('nearest_n');     // n gần nhất
+    const nearFiEl     = document.getElementById('nearest_frame_idx'); // frame_idx gần nhất
+    const btnSimilar   = document.getElementById('btnSimilarFromPaused'); // nút phụ
+    const btnAllFrames = document.getElementById('btnAllFrames');  // link allframes
+    const drawer       = document.getElementById('submitDrawer');  // drawer
+    const btnOpenDrawer= document.getElementById('btnToggleSubmit');
+    const btnCloseDrawer= document.getElementById('btnCloseSubmit');
+
+    // =========================
+    // TRẠNG THÁI
+    // =========================
+    const VCODE = (vcodeEl?.textContent || '').trim();
+    let FPS    = null;     // sẽ lấy từ /get_fps
+    let lastLookup = null; // lưu kết quả gần nhất của /lookup_frame
+
+    // =========================
+    // HÀM TIỆN ÍCH
+    // =========================
+    const fmt = (x, d=3) => {
+      const n = Number(x);
+      if (!isFinite(n)) return '—';
+      return n.toFixed(d);
+    };
+
+    // =========================
+    // LẤY FPS TỪ MAP (CHỈ THÊM)
+    // =========================
+    async function fetchFPSOnce(vcode) {
+      if (!vcode) return;
+      try {
+        const res = await fetch(`/get_fps?vcode=${encodeURIComponent(vcode)}`);
+        const js  = await res.json();
+        if (js && js.ok && typeof js.fps === 'number') {
+          FPS = js.fps;
+          fpsEl.textContent = fmt(FPS, 3);
+        } else {
+          // fallback
+          FPS = 30;
+          fpsEl.textContent = '30.000 (fallback)';
+        }
+      } catch (err) {
+        FPS = 30;
+        fpsEl.textContent = '30.000 (fallback)';
+      }
+    }
+
+    // =========================
+    // KHI PAUSE: tính frame_idx ≈ round(t * fps) + lookup n gần nhất
+    // =========================
+    async function onPausedCompute() {
+      const t = videoEl?.currentTime ?? 0;
+      curTimeEl.textContent = fmt(t, 3);
+      const fps = (FPS && FPS > 0) ? FPS : 30;
+      const frameIdxEst = Math.round(t * fps);
+      fiEstEl.textContent = String(frameIdxEst);
+
+      // Gọi map gần nhất (không bắt buộc, chỉ hỗ trợ hiển thị)
+      if (VCODE) {
+        try {
+          const url = `/lookup_frame?vcode=${encodeURIComponent(VCODE)}&time=${encodeURIComponent(t)}`;
+          const res = await fetch(url);
+          const js  = await res.json();
+          if (js && typeof js.n === 'number') {
+            lastLookup = js;
+            nearNEl.textContent  = String(js.n);
+            nearFiEl.textContent = String(js.frame_idx);
+          }
+        } catch (e) {}
+      }
+    }
+
+    // =========================
+    // NÚT SIMILAR-FROM-PAUSED (nút phụ)
+    // =========================
+    async function openSimilarFromPaused() {
+      if (!VCODE) return;
+      const t = videoEl?.currentTime ?? 0;
+      const fps = (FPS && FPS > 0) ? FPS : 30;
+      const nEst = Math.max(0, Math.round(t * fps));
+      const n = (lastLookup && typeof lastLookup.n === 'number') ? lastLookup.n : nEst;
+
+      try {
+        const url = `/imgid_from_vcode_frame?vcode=${encodeURIComponent(VCODE)}&n=${encodeURIComponent(n)}`;
+        const res = await fetch(url);
+        const js  = await res.json();
+        const imgid = js?.imgid;
+        if (typeof imgid === 'number') {
+          window.open(`/imgsearch?imgid=${imgid}`, '_blank');
+        } else {
+          alert('Không tìm thấy imgid cho khung hình này.');
+        }
+      } catch (e) {
+        alert('Lỗi khi tra imgid_from_vcode_frame.');
+      }
+    }
+
+    // =========================
+    // Toggle submit drawer
+    // =========================
+    btnOpenDrawer?.addEventListener('click', () => { drawer?.classList.add('open'); });
+    btnCloseDrawer?.addEventListener('click', () => { drawer?.classList.remove('open'); });
+
+    // =========================
+    // All frames: điều hướng tới frame đang pause (best-effort)
+    // =========================
+    btnAllFrames?.addEventListener('click', async (ev) => {
+      try {
+        ev.preventDefault();
+        const t = videoEl ? (videoEl.currentTime || 0) : 0;
+        const res = await fetch(`/lookup_frame?vcode=${encodeURIComponent(VCODE)}&time=${encodeURIComponent(t)}`);
+        const js  = await res.json();
+        const n   = (js && typeof js.n === 'number') ? js.n : 0;
+        const url = `/allframes?vcode=${encodeURIComponent(VCODE)}&target_n=${encodeURIComponent(n)}`;
+        window.location.href = url;
+      } catch (e) {
+        window.location.href = `/allframes?vcode=${encodeURIComponent(VCODE)}`;
+      }
+    });
+
+    // =========================
+    // GẮN SỰ KIỆN
+    // =========================
+    videoEl?.addEventListener('pause', onPausedCompute); // pause => tính t*fps + lookup
+    btnSimilar?.addEventListener('click', openSimilarFromPaused);
+    
+    // Lấy FPS ngay khi load
+    fetchFPSOnce(VCODE);
+  </script>
+
+  <!-- =========================================================
+       GLUE: Đồng bộ số liệu pause sang ID cũ (pausedN/pausedFI)
+       - Dựa vào nearest_n + frame_idx_est đã render
+       - Bật/đặt link Similar (#btnSimilarPaused) theo chuẩn cũ
+       - Không thay đổi logic nộp trong visual.js
+       ========================================================= -->
+  <script>
+  (function() {
+    // --- Tham chiếu phần tử mới/cũ ---
+    const vcodeEl       = document.getElementById('vcode');              // có sẵn
+    const nearNEl       = document.getElementById('nearest_n');          // mới (file này)
+    const fiEstEl       = document.getElementById('frame_idx_est');      // mới (file này)
+    const pausedNEl     = document.getElementById('pausedN');            // CHUẨN CŨ
+    const pausedFIEl    = document.getElementById('pausedFI');           // CHUẨN CŨ
+    const btnSimilarOld = document.getElementById('btnSimilarPaused');   // CHUẨN CŨ
+    const videoEl       = document.getElementById('videoPlayer');
+    const VCODE         = (vcodeEl?.textContent || '').trim();
+
+    // Helper bật/tắt Similar (chuẩn cũ)
+    function setSimilarDisabled(disabled) {
+      if (!btnSimilarOld) return;
+      if (disabled) btnSimilarOld.classList.add('opacity-50','pointer-events-none');
+      else btnSimilarOld.classList.remove('opacity-50','pointer-events-none');
+    }
+    setSimilarDisabled(true);
+
+    // Cập nhật 2 span pausedN/pausedFI từ giá trị đã render sẵn
+    function mirrorPausedFields() {
+      if (nearNEl && pausedNEl) {
+        const val = (nearNEl.textContent || '').trim();
+        pausedNEl.textContent = val || '—';
+      }
+      if (fiEstEl && pausedFIEl) {
+        const val = (fiEstEl.textContent || '').trim();
+        pausedFIEl.textContent = val || '—';
+      }
+    }
+
+    // Tính imgid từ (VCODE, n) để bật Similar chuẩn cũ
+    async function refreshSimilarLink() {
+      try {
+        const nText = (pausedNEl?.textContent || '').trim();
+        const n = /^\d+$/.test(nText) ? parseInt(nText, 10) : NaN;
+        if (!VCODE || !Number.isInteger(n)) { setSimilarDisabled(true); return; }
+
+        const res = await fetch(`/imgid_from_vcode_frame?vcode=${encodeURIComponent(VCODE)}&n=${encodeURIComponent(n)}`);
+        if (!res.ok) { setSimilarDisabled(true); return; }
+        const js = await res.json();
+        const imgid = js?.imgid;
+
+        if ((typeof imgid === 'string' && imgid) || Number.isInteger(imgid)) {
+          const url = new URL('/imgsearch', window.location.origin);
+          url.searchParams.set('imgid', String(imgid));
+          if (btnSimilarOld) btnSimilarOld.href = url.toString();
+          setSimilarDisabled(false);
+        } else {
+          setSimilarDisabled(true);
+        }
+      } catch {
+        setSimilarDisabled(true);
+      }
+    }
+
+    // Khi video pause: đã có onPausedCompute() cập nhật nearest_n & frame_idx_est
+    // => ta chỉ cần "soi gương" sang ID cũ + tính Similar cho nút cũ.
+    videoEl?.addEventListener('pause', () => {
+      mirrorPausedFields();
+      refreshSimilarLink();
+    });
+
+    // Lần đầu (nếu đã có dữ liệu sẵn do autoplay/seek)
+    mirrorPausedFields();
+  })();
+  </script>
+</body>
+</html>

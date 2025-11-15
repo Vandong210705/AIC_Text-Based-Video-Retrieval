@@ -1,0 +1,166 @@
+/* =======================================================================
+ * player_submit_sidebar.css
+ * - Sidebar “tech style” có đổ bóng, cạnh phải, không phá layout cũ.
+ * ======================================================================= */
+
+/* Nút nổi mở sidebar (Floating Action Button) */
+.pss-fab {
+  position: fixed;            /* đặt nổi */
+  right: 16px;                /* cách mép phải */
+  bottom: 16px;               /* cách mép dưới */
+  padding: 10px 14px;         /* vùng bấm */
+  border: 1px solid #2b2f3a;  /* viền mảnh kiểu tech */
+  background: #0f1117;        /* nền tối */
+  color: #e8eaed;             /* chữ sáng */
+  border-radius: 10px;        /* bo góc */
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35); /* đổ bóng */
+  cursor: pointer;            /* con trỏ tay */
+  z-index: 1000;              /* luôn nổi trên */
+}
+
+/* Khung bao sidebar */
+.pss-wrap {
+  position: fixed;            /* trượt phủ cạnh phải */
+  top: 0;
+  right: 0;
+  width: 380px;               /* chiều rộng panel */
+  height: 100vh;              /* full chiều cao */
+  background: linear-gradient(180deg, #0f1117, #141824); /* nền dạng tech */
+  color: #e8eaed;             /* chữ sáng */
+  border-left: 1px solid #293042; /* viền trái */
+  box-shadow: -12px 0 30px rgba(0,0,0,0.4); /* bóng đổ */
+  transform: translateX(100%);/* mặc định ẩn (trượt ra ngoài) */
+  transition: transform 0.28s ease; /* hiệu ứng trượt */
+  z-index: 999;               /* dưới nút một bậc */
+  overflow-y: auto;           /* nội dung cuộn dọc */
+}
+
+/* Khi mở (JS sẽ thêm class) */
+.pss-wrap.pss-open {
+  transform: translateX(0);
+}
+
+/* Header của panel */
+.pss-header {
+  display: flex;              /* hàng ngang */
+  align-items: center;        /* căn giữa dọc */
+  justify-content: space-between; /* tên trái, nút phải */
+  padding: 14px 16px;         /* khoảng cách trong */
+  border-bottom: 1px solid #2b2f3a; /* đường kẻ ngang */
+}
+
+.pss-icon-btn {
+  background: transparent;    /* nền trong suốt */
+  border: 1px solid #2b2f3a;  /* viền mảnh */
+  color: #e8eaed;             /* chữ sáng */
+  border-radius: 8px;         /* bo góc */
+  padding: 6px 10px;          /* vùng bấm */
+  cursor: pointer;            /* tay */
+}
+
+/* Khoang nội dung theo section */
+.pss-section {
+  padding: 14px 16px;         /* khoảng đệm */
+  border-bottom: 1px dashed #283142; /* ngăn cách nhẹ */
+}
+
+.pss-label {
+  display: block;             /* xuống dòng */
+  font-size: 12px;            /* nhỏ gọn */
+  opacity: 0.8;               /* mờ nhẹ */
+  margin-bottom: 6px;         /* cách dưới */
+}
+
+.pss-input {
+  width: 100%;                /* full hàng */
+  background: #0c0f16;        /* nền tối hơn */
+  color: #e8eaed;             /* chữ sáng */
+  border: 1px solid #2b2f3a;  /* viền */
+  border-radius: 8px;         /* bo góc */
+  padding: 8px 10px;          /* đệm trong */
+}
+
+/* Lưới key-value info */
+.pss-infogrid {
+  margin-top: 12px;           /* cách trên */
+  display: grid;              /* layout lưới */
+  grid-template-columns: repeat(2, 1fr); /* 2 cột */
+  gap: 10px;                  /* khoảng cách */
+}
+
+.pss-kv-k {
+  font-size: 11px;            /* key nhỏ */
+  opacity: 0.7;               /* mờ nhẹ */
+}
+.pss-kv-v {
+  font-weight: 600;           /* value đậm */
+}
+
+/* Hàng ngang linh hoạt */
+.pss-row {
+  display: flex;              /* hàng ngang */
+  align-items: center;        /* căn giữa dọc */
+  gap: 10px;                  /* khoảng cách giữa item */
+  margin-top: 12px;           /* cách trên */
+}
+
+.pss-row-between {
+  justify-content: space-between; /* 2 đầu */
+}
+
+.pss-gap { gap: 8px; }        /* helper */
+
+/* Nút chính */
+.pss-btn {
+  border: 1px solid #2b2f3a;  /* viền */
+  background: #101420;        /* nền */
+  color: #e8eaed;             /* chữ */
+  padding: 8px 12px;          /* đệm */
+  border-radius: 10px;        /* bo */
+  cursor: pointer;            /* tay */
+  box-shadow: 0 6px 16px rgba(0,0,0,0.25); /* bóng */
+}
+
+/* Nút primary */
+.pss-btn-primary {
+  background: #1a3a8a;        /* nhấn xanh đậm */
+  border-color: #1f4db2;      /* viền xanh */
+}
+
+/* Chú thích nhỏ */
+.pss-subtle { opacity: 0.75; font-size: 12px; }
+
+/* Tiêu đề nhỏ */
+.pss-h4 { margin: 0; font-size: 14px; }
+
+/* Danh sách item đã add (cuộn) */
+.pss-list {
+  max-height: 32vh;           /* cao tối đa */
+  overflow-y: auto;           /* cuộn */
+  display: grid;              /* hiển thị dạng lưới */
+  grid-template-columns: 1fr; /* 1 cột */
+  gap: 8px;                   /* khoảng cách giữa item */
+  margin-top: 8px;            /* cách trên */
+}
+
+/* Mỗi item đã add */
+.pss-item {
+  border: 1px solid #2b2f3a;  /* viền */
+  border-radius: 8px;         /* bo */
+  padding: 8px 10px;          /* đệm */
+  background: #0d111a;        /* nền */
+  display: grid;              /* lưới đơn giản */
+  grid-template-columns: 1fr auto; /* nội dung + nút xoá */
+  gap: 10px;                  /* khoảng cách */
+  align-items: center;        /* căn giữa dọc */
+}
+
+/* Khu text của item */
+.pss-item-text { font-size: 13px; }
+
+/* Gợi ý / note */
+.pss-note {
+  font-size: 12px;            /* nhỏ gọn */
+  opacity: 0.8;               /* mờ nhẹ */
+  line-height: 1.45;          /* giãn dòng */
+}

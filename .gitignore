@@ -1,0 +1,10 @@
+.venv/
+.vscode/
+myEnv/
+faiss_normal_ViT.bin
+faiss_ocr_ViT.bin
+data/
+.idea/
+__pycache__
+.git/AIC_research_app.zip
+.conda/

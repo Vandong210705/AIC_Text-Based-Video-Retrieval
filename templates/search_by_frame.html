@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tìm theo VCODE & frame_idx</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/search_by_frame.css') }}">
+  </head>
+  <body>
+    <!-- Link quay về trang chủ (góc trái) -->
+    <div class="top-bar">
+      <a href="/" class="btn-link">↩︎ Trang chủ</a>
+    </div>
+
+    <!-- Header -->
+    <h1>Tìm kiếm theo <code>vcode</code> &amp; <code>frame_idx</code></h1>
+    <p class="muted">
+      Nhập mã video (VD: <b>L21_V001</b>) và chỉ số khung hình <b>frame_idx</b>. Trang sẽ gọi API
+      <code>/api/resolve_by_frameidx</code>.
+    </p>
+
+    <!-- Card nhập liệu -->
+    <div class="card">
+      <div class="row">
+        <div class="col">
+          <label for="vcode">Mã video (VCODE)</label>
+          <input id="vcode" type="text" placeholder="VD: L21_V001" />
+        </div>
+        <div class="col">
+          <label for="frame_idx">Frame Index (frame_idx)</label>
+          <input id="frame_idx" type="number" min="0" step="1" placeholder="VD: 12345" />
+        </div>
+      </div>
+
+      <!-- Nút thao tác -->
+      <div class="buttons">
+        <button id="btnSearch" class="primary">Tra cứu</button>
+        <button id="btnClear"  class="ghost">Xóa</button>
+      </div>
+
+      <!-- Kết quả -->
+      <div id="result" class="result hide grid2">
+        <!-- Cột trái -->
+        <div class="leftCol">
+          <div id="info" class="info"></div>
+          <div id="thumbBox" class="thumbBox"></div>
+          <div id="actions" class="actions"></div>
+        </div>
+        <!-- Cột phải -->
+        <div class="videoBox">
+          <video id="player" controls></video>
+        </div>
+      </div>
+    </div>
+
+    <script defer src="{{ url_for('static', filename='js/search_by_frame.js') }}"></script>
+  </body>
+</html>
