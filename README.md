@@ -8,7 +8,7 @@ Video Search App
 ├── utils/                  # Tiện ích: FAISS, xử lý query
 │   ├── faiss.py
 │   └── query_processing.py
-├── templates/              # Giao diện HTML (Jinja2)
+├── templates/              # Giao diện HTML (Jinja2) 
 │   ├── home.html
 │   └── player.html
 ├── static/                 # CSS, JS, hình ảnh giao diện
@@ -29,7 +29,7 @@ Video Search App
 
 🚀 Cách chạy
 1. Clone repository
-Tai file di thg lon
+Tai file 
 
 2. Tạo môi trường ảo
 conda env create -f environment.yml
